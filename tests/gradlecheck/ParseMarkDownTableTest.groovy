@@ -26,7 +26,7 @@ class ParseMarkDownTableTest {
 
             | Git Reference | Merged Pull Request | Build Details | Test Name |
             |---------------|----------------------|---------------|-----------|
-            | 708c37120bea33f258d1656132b9b05642c92720 | [14502](https://github.com/opensearch-project/OpenSearch/pull/14502) | [41571](https://build.ci.opensearch.org/job/gradle-check/41571/testReport/) | `org.opensearch.search.pit.PitMultiNodeIT.testCreatePitWhileNodeDropWithAllowPartialCreationFalse {p0={"search.concurrent_segment_search.enabled":"false"}}` |
+            | 708c37120bea33f258d1656132b9b05642c92720 | [14502](https://github.com/opensearch-project/OpenSearch/pull/14502) | [41571](https://jenkins.opensearch.org/job/gradle-check/41571/testReport/) | `org.opensearch.search.pit.PitMultiNodeIT.testCreatePitWhileNodeDropWithAllowPartialCreationFalse {p0={"search.concurrent_segment_search.enabled":"false"}}` |
 
             The other pull requests, besides those involved in post-merge actions, that contain failing tests with the `PitMultiNodeIT` class are:
 
@@ -40,7 +40,7 @@ class ParseMarkDownTableTest {
         assertEquals("Expected 1 row in the result", 1, result.size())
         assertEquals("708c37120bea33f258d1656132b9b05642c92720", result[0]['Git Reference'])
         assertEquals("[14502](https://github.com/opensearch-project/OpenSearch/pull/14502)", result[0]['Merged Pull Request'])
-        assertEquals("[41571](https://build.ci.opensearch.org/job/gradle-check/41571/testReport/)", result[0]['Build Details'])
+        assertEquals("[41571](https://jenkins.opensearch.org/job/gradle-check/41571/testReport/)", result[0]['Build Details'])
         assertEquals("`org.opensearch.search.pit.PitMultiNodeIT.testCreatePitWhileNodeDropWithAllowPartialCreationFalse {p0={\"search.concurrent_segment_search.enabled\":\"false\"}}`", result[0]['Test Name'])
     }
 }
