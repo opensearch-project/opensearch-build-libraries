@@ -128,12 +128,12 @@ jacocoTestReport {
     }
 }
 
-String version = 'lf-jenkins'
+String version = 'lf-jenkins-20261123'
 
 task updateVersion {
     doLast {
         println "Setting version to ${version} in all libraries"
-        ant.replaceregexp(match:'jenkins@main', replace: 'jenkins@' + version, flags: 'g') {
+        ant.replaceregexp(match:'jenkins@lf-jenkins', replace: 'jenkins@' + version, flags: 'g') {
             fileset(dir: projectDir) {
                 include (name: "vars/**")
                 include (name: "tests/**")
