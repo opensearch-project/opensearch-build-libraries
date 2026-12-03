@@ -28,8 +28,9 @@ import java.time.format.DateTimeFormatter
  * the branch a release currently builds from): before the release branch is cut the ref is still
  * 'main', so scans are keyed on origin/main rather than the not-yet-existing origin/{major}.{minor}.
  * The product's manifest path is derived from the version and product
- * (manifests/{version}/{product}-{version}.yml); when it cannot be read or lacks the core ref, it
- * falls back to deriving the tag from the version. Never the exact 3.8.0 tag, which only exists
+ * (manifests/{version}/{product}-{version}.yml); when it cannot be read, lacks the core ref, or the
+ * ref is a pinned commit SHA, it falls back to deriving the tag from the version. The final tag must
+ * be origin/main, origin/{major}.x or origin/{major}.{minor}, otherwise the step fails. Never the exact 3.8.0 tag, which only exists
  * after release.
  *
  * @param Map args = [:] args A map of the following parameters
@@ -61,6 +62,11 @@ Map<String, List<String>> call(Map args = [:]) {
 
     String product = args.product
     String branchTag = resolveBranchTag(args.version, product) ?: SecurityAdvisoryData.resolveVersionTag(args.version)
+    // The scans are keyed only on origin/main, origin/{major}.x and origin/{major}.{minor}. Any other
+    // tag would match nothing and look like a clean result, so refuse to query with it.
+    if (!SecurityAdvisoryData.isValidBranchTag(branchTag)) {
+        error("Resolved branch tag '${branchTag}' for version ${args.version} is not one of origin/main, origin/<major>.x or origin/<major>.<minor>.")
+    }
     String cutoffIso = ageCutoffIso(args.releaseDate)
     echo("Checking unpatched medium-or-higher vulnerabilities for ${branchTag} (published on or before ${cutoffIso}).")
 
@@ -123,7 +129,13 @@ private String resolveBranchTag(String version, String product) {
         echo("No '${coreComponent}' ref in ${manifestFile}; falling back to the version for the branch tag.")
         return null
     }
-    return SecurityAdvisoryData.resolveManifestRefTag(core.ref)
+    try {
+        return SecurityAdvisoryData.resolveManifestRefTag(core.ref)
+    } catch (IllegalArgumentException e) {
+        // A pinned commit SHA names no branch; the version names the release line instead.
+        echo("${e.message} Falling back to the version for the branch tag.")
+        return null
+    }
 }
 
 /**
