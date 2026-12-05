@@ -13,6 +13,7 @@ import org.junit.Before
 import org.junit.Test
 import jenkins.SecurityAdvisoryData
 import static org.junit.Assert.assertEquals
+import static org.junit.Assert.assertFalse
 import static org.junit.Assert.assertTrue
 import static org.junit.Assert.fail
 
@@ -83,6 +84,35 @@ class TestSecurityAdvisoryData {
         // Blank/absent ref returns null so the caller can fall back to the version.
         assertEquals(null, SecurityAdvisoryData.resolveManifestRefTag(null))
         assertEquals(null, SecurityAdvisoryData.resolveManifestRefTag('   '))
+    }
+
+    @Test
+    void testIsValidBranchTagAcceptsOnlyScannedBranchForms() {
+        assertTrue(SecurityAdvisoryData.isValidBranchTag('origin/main'))
+        assertTrue(SecurityAdvisoryData.isValidBranchTag('origin/3.x'))
+        assertTrue(SecurityAdvisoryData.isValidBranchTag('origin/3.8'))
+        assertFalse(SecurityAdvisoryData.isValidBranchTag('origin/b9f09249b4a9922f0d0bc5bb8f62f90cf95e5eea'))
+        assertFalse(SecurityAdvisoryData.isValidBranchTag('origin/3.8.0'))
+        assertFalse(SecurityAdvisoryData.isValidBranchTag('origin/some-branch'))
+        assertFalse(SecurityAdvisoryData.isValidBranchTag('3.8'))
+        assertFalse(SecurityAdvisoryData.isValidBranchTag(null))
+    }
+
+    @Test
+    void testResolveManifestRefTagRejectsCommitSha() {
+        // A pinned commit SHA names no branch, so it must fail rather than yield a bogus tag.
+        try {
+            SecurityAdvisoryData.resolveManifestRefTag('b9f09249b4a9922f0d0bc5bb8f62f90cf95e5eea')
+            fail('Expected IllegalArgumentException for a commit SHA ref')
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.message.contains('commit SHA'))
+        }
+        try {
+            SecurityAdvisoryData.resolveManifestRefTag('b9f0924')
+            fail('Expected IllegalArgumentException for a commit SHA ref')
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.message.contains('commit SHA'))
+        }
     }
 
     @Test
