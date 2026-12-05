@@ -167,14 +167,46 @@ class TestCheckUnpatchedVulnerabilities extends BuildPipelineTest {
     }
 
     @Test
-    void testBranchTagFromNonNumericManifestRef() {
-        // A non-version ref is prefixed rather than reduced to major.minor.
+    void testBranchTagFallsBackToVersionWhenManifestRefIsCommitSha() {
+        // A pinned commit SHA names no branch, so the tag is derived from the version (3.8.0 -> origin/3.8).
         helper.registerAllowedMethod('readYaml', [Map], { Map args ->
-            return [components: [[name: 'OpenSearch', ref: 'feature-branch']]]
+            return [components: [[name: 'OpenSearch', ref: 'b9f09249b4a9922f0d0bc5bb8f62f90cf95e5eea']]]
         })
         runScript('tests/jenkins/jobs/CheckUnpatchedVulnerabilities_Jenkinsfile')
         assertThat(getCommands('echo', 'published on or before'),
-                hasItem('Checking unpatched medium-or-higher vulnerabilities for origin/feature-branch (published on or before 2026-06-16T23:59:59.999Z).'))
+                hasItem('Checking unpatched medium-or-higher vulnerabilities for origin/3.8 (published on or before 2026-06-16T23:59:59.999Z).'))
+    }
+
+    @Test
+    void testBranchTagFromMajorXManifestRef() {
+        helper.registerAllowedMethod('readYaml', [Map], { Map args ->
+            return [components: [[name: 'OpenSearch', ref: '3.x']]]
+        })
+        runScript('tests/jenkins/jobs/CheckUnpatchedVulnerabilities_Jenkinsfile')
+        assertThat(getCommands('echo', 'published on or before'),
+                hasItem('Checking unpatched medium-or-higher vulnerabilities for origin/3.x (published on or before 2026-06-16T23:59:59.999Z).'))
+    }
+
+    @Test
+    void testNonConformingManifestRefFailsBeforeQuerying() {
+        // A ref that is not main / N.x / N.N would query a tag with no scans and look clean; it must fail.
+        helper.registerAllowedMethod('readYaml', [Map], { Map args ->
+            return [components: [[name: 'OpenSearch', ref: 'feature-branch']]]
+        })
+        helper.registerAllowedMethod('error', [String], { String msg -> throw new Exception(msg) })
+        try {
+            runScript('tests/jenkins/jobs/CheckUnpatchedVulnerabilities_Jenkinsfile')
+            org.junit.Assert.fail('Expected the step to fail on a non-conforming branch tag')
+        } catch (Exception e) {
+            Throwable t = e
+            boolean found = false
+            while (t != null) {
+                found = found || (t.message?.contains('origin/feature-branch') ?: false)
+                t = t.cause
+            }
+            assert found : "No exception in the chain mentioned origin/feature-branch: ${e}"
+        }
+        assert searches.isEmpty()
     }
 
     @Test

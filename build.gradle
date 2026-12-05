@@ -128,7 +128,7 @@ jacocoTestReport {
     }
 }
 
-String version = '13.11.1'
+String version = '13.11.2'
 
 task updateVersion {
     doLast {
