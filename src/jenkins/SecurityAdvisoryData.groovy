@@ -99,6 +99,15 @@ class SecurityAdvisoryData {
     }
 
     /**
+     * Whether a branch tag is one the scans are keyed on: origin/main, origin/{major}.x or
+     * origin/{major}.{minor}. Anything else (a commit SHA, a feature branch, a three-part tag)
+     * would query for a tag that has no scans and silently look like zero vulnerabilities.
+     */
+    static boolean isValidBranchTag(String tag) {
+        return tag != null && tag ==~ /origin\/(main|\d+\.x|\d+\.\d+)/
+    }
+
+    /**
      * Maps a component's manifest ref to the branch tag the scans are keyed on (project.tag). The
      * manifest ref is the source of truth for the branch a release currently builds from, so before a
      * release branch is cut the ref is still 'main' and scans are keyed on origin/main, not the
@@ -106,6 +115,7 @@ class SecurityAdvisoryData {
      * '3.8' (branch cut, e.g. a patch line), and 'tags/3.8.0' (released).
      *
      *   - blank                    -> null (caller falls back to the version)
+     *   - commit SHA (7-40 hex)    -> IllegalArgumentException (a pinned commit names no branch)
      *   - main / latest            -> origin/main
      *   - already origin/-prefixed -> returned as-is
      *   - tags/3.8.0               -> origin/3.8
@@ -117,6 +127,9 @@ class SecurityAdvisoryData {
             return null
         }
         String cleaned = ref.trim()
+        if (cleaned ==~ /(?i)[0-9a-f]{7,40}/) {
+            throw new IllegalArgumentException("Manifest ref '${cleaned}' is a commit SHA, not a branch or tag; cannot resolve the scan branch tag.")
+        }
         if (cleaned.startsWith('origin/')) {
             return cleaned
         }
