@@ -17,7 +17,7 @@
  */
 
 void call(Map args = [:]) {
-    lib = library(identifier: 'jenkins@13.11.2', retriever: legacySCM(scm))
+    lib = library(identifier: 'jenkins@13.12.0', retriever: legacySCM(scm))
     loadCustomScript(scriptPath: 'publish/stage-maven-release.sh',
                      scriptName: 'stage-maven-release.sh')
     def signingArtifactsPath = args.signingArtifactsPath
