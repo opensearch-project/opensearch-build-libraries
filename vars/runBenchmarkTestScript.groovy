@@ -33,6 +33,7 @@
  * @param args.ingestNodeCount <optional> - Number of ingest nodes in multi-node cluster, default is 0.
  * @param args.mlNodeCount <optional> - Number of ml nodes in multi-node cluster, default is 0.
  * @param args.dataInstanceType <optional> - EC2 instance type for data node, defaults to r5.xlarge.
+ * @param args.architecture <optional> - CPU architecture (x64 or arm64) of the artifact in distributionUrl, defaults to x64. Ignored when bundleManifest is used.
  * @param args.enableRemoteStore <optional> - Enable remote-store feature in OpenSearch cluster
  * @param args.workloadParams <optional> - Additional parameters for benchmark workload type, e.g., number_of_replicas:1,number_of_shards:5.
  * @param args.testProcedure <optional> - Defines a test procedure to use. If empty runs default test procedure for the supplied workload.
@@ -146,7 +147,8 @@ void call(Map args = [:]) {
             isNullOrEmpty(args.mlStorageSize) ? "" : "--ml-node-storage ${args.mlStorageSize}",
             isNullOrEmpty(args.jvmSysProps) ? "" : "--jvm-sys-props ${args.jvmSysProps}",
             isNullOrEmpty(args.telemetryParams) ? "" : "--telemetry-params '${args.telemetryParams}'",
-            args.preserveCluster?.toBoolean() ? "--preserve-cluster" : ""
+            args.preserveCluster?.toBoolean() ? "--preserve-cluster" : "",
+            isNullOrEmpty(args.architecture) ? "" : "--architecture ${args.architecture}"
         ].join(' ').trim()
 
     } else if(args.command == 'compare') {
